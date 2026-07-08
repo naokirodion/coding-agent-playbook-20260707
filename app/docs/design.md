@@ -43,7 +43,7 @@ flowchart TB
 
 データの流れ: step が進むと `lib/mock` が 30分値・市場価格・契約マスタを決定的に生成 → `lib/diagnosis` が `lib/plans` の定数と突き合わせて月次バックテストを計算 → 結果を `result` step が Recharts で描画する。frontend の外に計算はない（サーバがない）。
 
-**本番境界（seam）**: MVP は `lib/mock` の生成関数を各 step から直接呼ぶ。本番フェーズでは、この `lib/mock` 呼び出しを実 API（協会 / JEPX / SMS）への fetch に差し替える（§10）。MVP ではアダプタ抽象を挟まず割り切るため、差し替え時は呼び出し箇所を書き換える前提とし、`lib/mock` の関数シグネチャを「後で実装が置き換わる境界」として意識して設計する。
+**本番境界（seam）**: MVP は `lib/mock` の生成関数を各 step から直接呼ぶ。本番フェーズでは、この `lib/mock` 呼び出しを**新設する BFF（backend）経由の fetch** に差し替える（ブラウザから協会/JEPX/SMS の実 API を直接叩くことは資格情報秘匿・CORS の観点で不可 — §10）。MVP ではアダプタ抽象を挟まず割り切るため、差し替え時は呼び出し箇所を書き換える前提とし、`lib/mock` の関数シグネチャを「後で実装が置き換わる境界」として意識して設計する。
 
 ## 3. 技術スタック（2026-07 時点で最新安定版を想定）
 
@@ -295,7 +295,7 @@ stateDiagram-v2
 | 申込 | 完了画面表示のみ（永続化なし） | 申込基盤への連携 |
 | 実行基盤 | ブラウザのみ（静的ホスティング可） | backend / API サーバの新設が必要 |
 
-本番フェーズでは `src/lib/mock.ts` の各関数を実 API への fetch に置き換える。ただしブラウザから協会/JEPX の実 API を直接叩くのはセキュリティ（会員資格情報の秘匿）・CORS の観点で不可のため、**本番フェーズでは backend（BFF）の新設が前提**になる（MVP は範囲外）。MVP の型（`ConsumptionReading` / `MarketPrice` / `ContractInfo`）は本番の BFF レスポンス形にそのまま流用できるよう素直に定義しておく。
+ブラウザから協会/JEPX の実 API を直接叩くのはセキュリティ（会員資格情報の秘匿）・CORS の観点で不可のため、**本番フェーズでは backend（BFF）の新設が前提**であり、`src/lib/mock.ts` の各関数の差し替え先は**その BFF への fetch** になる（§2 の本番境界と同義。MVP は範囲外）。MVP の型（`ConsumptionReading` / `MarketPrice` / `ContractInfo`）は本番の BFF レスポンス形にそのまま流用できるよう素直に定義しておく。
 
 ## 11. 制約・非対象（one-pager のリスクを技術制約へ）
 
